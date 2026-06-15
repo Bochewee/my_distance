@@ -84,10 +84,15 @@ class TestPostNominal:
         assert b'1000' in response.data
 
     def test_distance_symetry(self, client):
-        """distance(A,B) doit être égale à distance(B,A)."""
+        """distance(A,B) doit être égale à distance(B,A).
+        On compare uniquement la valeur numérique, pas le HTML entier
+        (les labels A/B sont affichés dans l'ordre de saisie, ce qui est normal).
+        """
         r1 = client.post('/', data={'apoint': '1,2', 'bpoint': '4,6'})
         r2 = client.post('/', data={'apoint': '4,6', 'bpoint': '1,2'})
-        assert r1.data == r2.data
+        # La valeur "5.0" doit apparaître dans les deux réponses
+        assert b'5.0' in r1.data
+        assert b'5.0' in r2.data
 
     def test_result_displayed_after_post(self, client):
         """Le résultat doit être visible dans la page après soumission."""

@@ -6,60 +6,73 @@ app = Flask('my_distance')
 
 distances = list()
 
+
+def parse_point(raw: str) -> tuple[int, int]:
+    """Parse une chaîne 'x,y' et retourne un tuple (x, y) d'entiers."""
+    parts = raw.strip().split(',')
+    if len(parts) < 2:
+        raise ValueError(f"Format invalide : '{raw}'. Attendu : 'x,y'")
+    return (int(parts[0].strip()), int(parts[1].strip()))
+
+
+def calculate_distance(start: tuple, end: tuple) -> float:
+    """Calcule la distance euclidienne entre deux points 2D."""
+    return sqrt((end[0] - start[0]) ** 2 + (end[1] - start[1]) ** 2)
+
+
 @app.route('/', methods=['GET', 'POST'])
 def html_calculate():
     if request.method == 'GET':
-    # Si get, afficher la page vide
-        return render_template('index.html', result=None)
-    if request.method == 'POST':
-    # Si post, calculer et afficher le résultat
-        eNd = tuple(map(lambda x: int(x), request.form['apoint'].split(',')[0:2]))
-        start = list(map(lambda y: int(y), request.form['bpoint'].split(',')[0:2]))
-        startPoint = start
-        result_tmp = sqrt((eNd[1] - start[1])**2 + (eNd[0] - startPoint[0])**2)
-        EndPoint = eNd
-        result =             {
-                    'requested_at': datetime.now(),
-                    'result_distance': result_tmp,
-                    'start_point': startPoint,
-                    'end_point': EndPoint
-                }
-        distances.append({
-                    'requested_at': datetime.now(),
-                    'result_distance': result_tmp,
-                    'start_point': startPoint,
-                    'end_point': EndPoint
-                })    
-        return render_template('index.html', result=result)
+        return render_template('index.html', result=None, error=None)
+
+    # POST : calcul de la distance
+    error = None
+    result = None
+    try:
+        start_point = parse_point(request.form['apoint'])
+        end_point = parse_point(request.form['bpoint'])
+        distance = calculate_distance(start_point, end_point)
+        result = {
+            'requested_at': datetime.now(),
+            'result_distance': distance,
+            'start_point': start_point,
+            'end_point': end_point,
+        }
+        distances.append(result)
+    except (ValueError, KeyError) as e:
+        error = f"Saisie invalide : {e}. Veuillez entrer des coordonnées au format 'x,y'."
+
+    return render_template('index.html', result=result, error=error)
+
 
 @app.route('/api')
-def index():
+def api_index():
     return {}
+
 
 @app.route('/api/distances')
 def already_calculated():
-    starttime = datetime.now()
-    result = list(map(lambda x: {
-                    'requested_at': x['requested_at'],
-                    'result_distance': x['result_distance'],
-                    'start_point': x['start_point'],
-                    'end_point': x['end_point']        
+    return list(map(lambda x: {
+        'requested_at': x['requested_at'],
+        'result_distance': x['result_distance'],
+        'start_point': x['start_point'],
+        'end_point': x['end_point'],
     }, distances))
-    end = datetime.now()
-    return result
-    print(f'result given in {end - starttime} secondes')
 
-@app.route('/api/distance', methods=['POST', 'GET', 'PUT'])
-def Calculate():
-    startPoint = request.json['start_point']
-    startPoint = list(map(lambda y: int(y), request.json['start_point'].split(',')[0:2]))
-    EndPoint = tuple(map(lambda x: int(x), request.json['end_point'].split(',')[0:2]))
-    
-    result_tmp = sqrt((EndPoint[1] - startPoint[1])**2 + (EndPoint[0] - startPoint[0])**2)
-    result =             {
-                'requested_at': datetime.now(),
-                'result_distance': result_tmp,
-                'start_point': startPoint,
-                'end_point': EndPoint
-            }
-    return result
+
+@app.route('/api/distance', methods=['POST'])
+def api_calculate():
+    try:
+        start_point = parse_point(request.json['start_point'])
+        end_point = parse_point(request.json['end_point'])
+        distance = calculate_distance(start_point, end_point)
+        result = {
+            'requested_at': datetime.now(),
+            'result_distance': distance,
+            'start_point': start_point,
+            'end_point': end_point,
+        }
+        distances.append(result)
+        return result
+    except (ValueError, KeyError, TypeError) as e:
+        return {'error': str(e)}, 400
