@@ -4,7 +4,7 @@ from datetime import datetime
 
 app = Flask('my_distance')
 
-distances = list()
+distances = []
 
 
 def parse_point(raw: str) -> tuple[int, int]:
@@ -45,19 +45,22 @@ def html_calculate():
     return render_template('index.html', result=result, error=error)
 
 
-@app.route('/api')
+@app.route('/api', methods=['GET'])
 def api_index():
     return {}
 
 
-@app.route('/api/distances')
+@app.route('/api/distances', methods=['GET'])
 def already_calculated():
-    return list(map(lambda x: {
-        'requested_at': x['requested_at'],
-        'result_distance': x['result_distance'],
-        'start_point': x['start_point'],
-        'end_point': x['end_point'],
-    }, distances))
+    return [
+        {
+            'requested_at': x['requested_at'],
+            'result_distance': x['result_distance'],
+            'start_point': x['start_point'],
+            'end_point': x['end_point'],
+        }
+        for x in distances
+    ]
 
 
 @app.route('/api/distance', methods=['POST'])
