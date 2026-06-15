@@ -189,3 +189,20 @@ class TestApiRoutes:
         """PUT sur /api/distance ne doit pas être autorisé (405)."""
         response = client.put('/api/distance', json={'start_point': '0,0', 'end_point': '1,1'})
         assert response.status_code == 405
+
+    def test_api_distance_invalid_json_returns_400(self, client):
+        """Un JSON sans les champs requis doit retourner 400."""
+        response = client.post('/api/distance', json={'foo': 'bar'})
+        assert response.status_code == 400
+        data = response.get_json()
+        assert 'error' in data
+
+    def test_api_distance_non_numeric_coords_returns_400(self, client):
+        """Des coordonnées non numériques dans l'API doivent retourner 400."""
+        response = client.post('/api/distance', json={'start_point': 'abc,xyz', 'end_point': '1,2'})
+        assert response.status_code == 400
+
+    def test_api_distance_no_body_returns_400_or_415(self, client):
+        """Un POST sans body JSON doit retourner 400 ou 415, pas un crash 500."""
+        response = client.post('/api/distance', content_type='application/json', data='')
+        assert response.status_code in (400, 415)
